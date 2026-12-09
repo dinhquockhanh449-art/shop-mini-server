@@ -1,0 +1,76 @@
+### 1. Kiểm tra server
+GET http://localhost:4000/api/health
+
+### 2. Lấy tất cả sản phẩm
+GET http://localhost:4000/api/products
+
+### 3. Tìm kiếm theo tên và danh mục (mong đợi 200 - Áo thun basic)
+GET http://localhost:4000/api/products?keyword=thun&category=Thời trang
+
+### 4. Lấy 1 sản phẩm
+GET http://localhost:4000/api/products/2
+
+### 5. Thêm sản phẩm (mong đợi 201 Created - id: 7)
+POST http://localhost:4000/api/products
+Content-Type: application/json
+
+{
+  "name": "Mũ lưỡi trai",
+  "price": 99000,
+  "category": "Phụ kiện",
+  "stock": 30
+}
+
+### 6. Thêm sản phẩm sai dữ liệu (mong đợi 400 Bad Request)
+POST http://localhost:4000/api/products
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": -5
+}
+
+### 7. Sửa sản phẩm (mong đợi 200 OK)
+PUT http://localhost:4000/api/products/1
+Content-Type: application/json
+
+{
+  "price": 135000,
+  "stock": 10
+}
+
+### 8. [BTVN 3] Sửa sản phẩm giá âm (mong đợi 400 Bad Request)
+PUT http://localhost:4000/api/products/1
+Content-Type: application/json
+
+{
+  "price": -1
+}
+
+### 9. [BTVN 1] Cập nhật tồn kho hợp lệ (mong đợi 200 OK)
+PATCH http://localhost:4000/api/products/3/stock
+Content-Type: application/json
+
+{
+  "stock": 15
+}
+
+### 10. [BTVN 1] Cập nhật tồn kho âm (mong đợi 400 Bad Request)
+PATCH http://localhost:4000/api/products/3/stock
+Content-Type: application/json
+
+{
+  "stock": -5
+}
+
+### 11. [BTVN 2] Lấy danh sách danh mục không trùng (mong đợi 200 OK)
+GET http://localhost:4000/api/categories
+
+### 12. Xóa sản phẩm (mong đợi 204 No Content)
+DELETE http://localhost:4000/api/products/6
+
+### 13. Lấy lại sản phẩm vừa xóa (mong đợi 404 Not Found)
+GET http://localhost:4000/api/products/6
+
+### 14. Gọi đường dẫn sai (mong đợi 404 Not Found)
+GET http://localhost:4000/api/xyz
