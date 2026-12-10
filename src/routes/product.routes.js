@@ -1,17 +1,28 @@
 // =========================================================
-// [LAB 5 - BƯỚC 4 + BTVN] ĐỊNH TUYẾN API SẢN PHẨM (src/routes/product.routes.js)
-// Tiền tố "/api/products" đã được gắn trong app.js nên ở đây chỉ viết phần đuôi
+// [LAB 6 - BƯỚC 3] ROUTE SẢN PHẨM CÓ MIDDLEWARE VALIDATE
+// (src/routes/product.routes.js)
 // =========================================================
 import { Router } from "express";
 import * as productController from "../controllers/product.controller.js";
+import { validate } from "../middlewares/validate.js";
+import {
+  idParamSchema,
+  productQuerySchema,
+  productSchema,
+} from "../validators/product.schema.js";
 
 const router = Router();
 
-router.get("/", productController.getAll);                // GET    /api/products
-router.get("/:id", productController.getById);            // GET    /api/products/:id
-router.post("/", productController.create);               // POST   /api/products
-router.put("/:id", productController.update);             // PUT    /api/products/:id
-router.patch("/:id/stock", productController.updateStock); // [BTVN 1] PATCH /api/products/:id/stock
-router.delete("/:id", productController.remove);          // DELETE /api/products/:id
+// Mỗi route gắn middleware validate trước controller để lọc dữ liệu đầu vào
+router.get("/", validate(productQuerySchema, "query"), productController.getAll);
+router.get("/:id", validate(idParamSchema, "params"), productController.getById);
+router.post("/", validate(productSchema), productController.create);
+router.put(
+  "/:id",
+  validate(idParamSchema, "params"),
+  validate(productSchema),
+  productController.update
+);
+router.delete("/:id", validate(idParamSchema, "params"), productController.remove);
 
 export default router;

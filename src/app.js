@@ -1,31 +1,36 @@
 // =========================================================
-// [LAB 5 - BƯỚC 3 + BTVN] CẤU HÌNH ỨNG DỤNG EXPRESS (src/app.js)
+// [LAB 6 - BƯỚC 4] CẤU HÌNH ỨNG DỤNG EXPRESS (src/app.js)
+// Kích hoạt thông báo lỗi Zod tiếng Việt, gắn 3 nhóm route và middleware lỗi ở cuối
 // =========================================================
 import express from "express";
 import cors from "cors";
+import { z } from "zod";
 import productRoutes from "./routes/product.routes.js";
-import { getCategories } from "./controllers/product.controller.js";
+import categoryRoutes from "./routes/category.routes.js";
+import orderRoutes from "./routes/order.routes.js";
+import { errorHandler, notFound } from "./middlewares/errorHandler.js";
+
+// Thông báo lỗi kiểm tra dữ liệu Zod bằng tiếng Việt
+z.config(z.locales.vi());
 
 const app = express();
 
-// 1. Middleware dùng chung cho mọi request
-app.use(cors());         // Cho phép front-end ở cổng khác (5173) gọi API (4000)
-app.use(express.json()); // Tự động đọc body JSON đưa vào req.body
+// 1. Middleware dùng chung
+app.use(cors());
+app.use(express.json());
 
-// 2. API kiểm tra server còn hoạt động (health check)
+// 2. API kiểm tra server còn hoạt động
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", time: new Date().toISOString() });
 });
 
-// 3. Nhóm route CRUD sản phẩm (tiền tố /api/products)
+// 3. Ba nhóm route chính nối với MySQL
 app.use("/api/products", productRoutes);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/orders", orderRoutes);
 
-// 4. [BTVN Lab 5 - Bài 2] Route lấy danh sách tên danh mục không trùng
-app.get("/api/categories", getCategories);
-
-// 5. Middleware cuối cùng: bắt mọi đường dẫn không khớp route nào -> trả 404
-app.use((req, res) => {
-  res.status(404).json({ message: `Không tìm thấy ${req.method} ${req.originalUrl}` });
-});
+// 4. Middleware 404 và xử lý lỗi tập trung (luôn đặt cuối cùng sau tất cả route)
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;

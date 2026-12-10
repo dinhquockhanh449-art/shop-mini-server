@@ -1,76 +1,113 @@
+@api = http://localhost:4000/api
+
 ### 1. Kiểm tra server
-GET http://localhost:4000/api/health
+GET {{api}}/health
 
-### 2. Lấy tất cả sản phẩm
-GET http://localhost:4000/api/products
+### 2. Lấy danh sách danh mục (mong đợi 200 - 4 danh mục)
+GET {{api}}/categories
 
-### 3. Tìm kiếm theo tên và danh mục (mong đợi 200 - Áo thun basic)
-GET http://localhost:4000/api/products?keyword=thun&category=Thời trang
+### 3. Phân trang + sắp xếp giá tăng dần (mong đợi 200 - 4 sản phẩm rẻ nhất, total: 12, totalPages: 3)
+GET {{api}}/products?page=1&limit=4&sort=price_asc
 
-### 4. Lấy 1 sản phẩm
-GET http://localhost:4000/api/products/2
+### 4. Tìm kiếm không phân biệt dấu bằng MySQL (mong đợi 200 - có "Áo thun basic", "Áo khoác gió")
+GET {{api}}/products?keyword=ao
 
-### 5. Thêm sản phẩm (mong đợi 201 Created - id: 7)
-POST http://localhost:4000/api/products
+### 5. Lọc theo danh mục
+GET {{api}}/products?categoryId=2
+
+### 6. Lỗi query không hợp lệ (mong đợi 400 - 2 lỗi sort và page bằng tiếng Việt)
+GET {{api}}/products?sort=abc&page=0
+
+### 7. Thêm sản phẩm sai dữ liệu (mong đợi 400 - 3 lỗi: tên, giá, danh mục)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "name": "Mũ lưỡi trai",
-  "price": 99000,
-  "category": "Phụ kiện",
-  "stock": 30
-}
-
-### 6. Thêm sản phẩm sai dữ liệu (mong đợi 400 Bad Request)
-POST http://localhost:4000/api/products
-Content-Type: application/json
-
-{
-  "name": "",
-  "price": -5
-}
-
-### 7. Sửa sản phẩm (mong đợi 200 OK)
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
-  "price": 135000,
-  "stock": 10
-}
-
-### 8. [BTVN 3] Sửa sản phẩm giá âm (mong đợi 400 Bad Request)
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
+  "name": "A",
   "price": -1
 }
 
-### 9. [BTVN 1] Cập nhật tồn kho hợp lệ (mong đợi 200 OK)
-PATCH http://localhost:4000/api/products/3/stock
+### 8. Thêm sản phẩm sai khóa ngoại categoryId = 99 (mong đợi 400 - Dữ liệu tham chiếu không tồn tại)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "stock": 15
+  "name": "Sản phẩm thử khóa ngoại",
+  "price": 100000,
+  "categoryId": 99
 }
 
-### 10. [BTVN 1] Cập nhật tồn kho âm (mong đợi 400 Bad Request)
-PATCH http://localhost:4000/api/products/3/stock
+### 9. Thêm sản phẩm hợp lệ (mong đợi 201 Created)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "stock": -5
+  "name": "Tai nghe chụp tai Studio",
+  "price": 750000,
+  "stock": 10,
+  "categoryId": 2,
+  "description": "Âm thanh trung thực, đệm tai êm."
 }
 
-### 11. [BTVN 2] Lấy danh sách danh mục không trùng (mong đợi 200 OK)
-GET http://localhost:4000/api/categories
+### 10. Sửa sản phẩm id = 1 (mong đợi 200 OK)
+PUT {{api}}/products/1
+Content-Type: application/json
 
-### 12. Xóa sản phẩm (mong đợi 204 No Content)
-DELETE http://localhost:4000/api/products/6
+{
+  "name": "Áo thun basic",
+  "price": 135000,
+  "stock": 12,
+  "categoryId": 1,
+  "image": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500&auto=format&fit=crop&q=80",
+  "description": "Áo thun cotton 100%, form regular, thấm hút mồ hôi tốt."
+}
 
-### 13. Lấy lại sản phẩm vừa xóa (mong đợi 404 Not Found)
-GET http://localhost:4000/api/products/6
+### 11. Đặt hàng thành công bằng transaction: 2 áo (id 1) + 1 bình giữ nhiệt (id 4) (mong đợi 201 Created)
+POST {{api}}/orders
+Content-Type: application/json
 
-### 14. Gọi đường dẫn sai (mong đợi 404 Not Found)
-GET http://localhost:4000/api/xyz
+{
+  "customerName": "Đinh Quốc Khánh",
+  "phone": "0912345678",
+  "address": "123 Nguyễn Văn Cừ, Quận 5, TP.HCM",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 4, "quantity": 1 }
+  ]
+}
+
+### 12. Đặt hàng quá tồn kho: 50 quần jean (id 2 chỉ còn 5) (mong đợi 409 Conflict)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Đinh Quốc Khánh",
+  "phone": "0912345678",
+  "address": "123 Nguyễn Văn Cừ, Quận 5, TP.HCM",
+  "items": [
+    { "productId": 2, "quantity": 50 }
+  ]
+}
+
+### 13. Xóa sản phẩm đã có trong đơn hàng id = 1 (mong đợi 409 Conflict)
+DELETE {{api}}/products/1
+
+### 14. Xem chi tiết đơn hàng vừa tạo id = 1 (mong đợi 200 OK)
+GET {{api}}/orders/1
+
+### 15. [BTVN 1] Lấy danh sách đơn theo trạng thái pending (mong đợi 200 OK)
+GET {{api}}/orders?status=pending
+
+### 16. [BTVN 1] Lọc đơn với trạng thái sai (mong đợi 400 Bad Request)
+GET {{api}}/orders?status=invalid_status
+
+### 17. [BTVN 2 & 3] Hủy đơn hàng id = 1 -> tự động cộng lại tồn kho bằng transaction (mong đợi 200 OK)
+PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "cancelled"
+}
+
+### 18. Kiểm tra lại tồn kho sản phẩm id = 1 sau khi hủy đơn (đã cộng lại như cũ)
+GET {{api}}/products/1
